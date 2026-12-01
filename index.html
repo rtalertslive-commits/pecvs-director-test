@@ -3538,7 +3538,7 @@
         // versión PUBLICADA y no la que se estaba ejecutando: con el HTML viejo en
         // cache, el header decía v2.38.0 mientras corría uno anterior sin la
         // pestaña del Foro. Imposible darse cuenta de que estabas desactualizado.
-        window.APP_HTML_VERSION = 'v2.69.0';
+        window.APP_HTML_VERSION = 'v2.70.0';
 
         // Escape hatch manual: tocar el número de versión fuerza la actualización.
         // Borra SOLO las entradas de navegación del cache, no todo — purgar el
@@ -12283,6 +12283,8 @@
                     const aRef = doc(db, 'auctions', id), aSnap = await tx.get(aRef);
                     if (!aSnap.exists() || aSnap.data().status !== 'open') throw new Error('Esta subasta ya no está abierta.');
                     const au = aSnap.data();
+                    // El pedido cuenta en el mes en que TERMINO la subasta, aunque se cierre dias despues.
+                    const fechaPedido = new Date(Math.min(Date.parse(nowISO()), au.endsAtMs)).toISOString();
                     if (au.tipo === 'bolsa') {
                         // Bolsa: si alguien ya no tiene todo lo que metio, cuenta solo su saldo actual; el precio se calcula con eso.
                         const leidos = [];
@@ -12303,7 +12305,7 @@
                                 coachTeamCode: u.teamCode || '', directorCode: au.directorCode, regionName: u.regionName || '',
                                 itemId: 'subasta_' + id, itemNombre: 'Subasta: ' + au.nombre, costo: r.precio, emoji: au.emoji || '🔨', catalogDoc: '',
                                 cantidad: x.unidades, status: 'approved', stockReservado: false, subastaId: id,
-                                fechaSolicitud: nowISO(), fechaResolucion: nowISO()
+                                fechaSolicitud: fechaPedido, fechaResolucion: fechaPedido
                             });
                             return { id: x.id, name: nombreG, amount: x.paga, unidades: x.unidades, requestId: reqRef.id };
                         });
@@ -12329,7 +12331,7 @@
                                 coachTeamCode: u.teamCode || '', directorCode: au.directorCode, regionName: u.regionName || '',
                                 itemId: 'subasta_' + id, itemNombre: 'Subasta: ' + au.nombre, costo: c.amount, emoji: au.emoji || '🔨', catalogDoc: '',
                                 cantidad: 1, status: 'approved', stockReservado: false, subastaId: id,
-                                fechaSolicitud: nowISO(), fechaResolucion: nowISO()
+                                fechaSolicitud: fechaPedido, fechaResolucion: fechaPedido
                             });
                             return { id: c.id, name: nombreG, amount: c.amount, requestId: reqRef.id };
                         });
@@ -12354,7 +12356,7 @@
                         coachTeamCode: u.teamCode || '', directorCode: au.directorCode, regionName: u.regionName || '',
                         itemId: 'subasta_' + id, itemNombre: 'Subasta: ' + (au.tipo === 'lote' ? 'Lote de ' + au.loteDe + ' × ' : '') + au.nombre, costo: monto, emoji: au.emoji || '🔨', catalogDoc: '',
                         cantidad: 1, status: 'approved', stockReservado: false, subastaId: id,
-                        fechaSolicitud: nowISO(), fechaResolucion: nowISO()
+                        fechaSolicitud: fechaPedido, fechaResolucion: fechaPedido
                     });
                     tx.update(aRef, { status: 'closed', closedAt: nowISO(), winnerId: ganador.c.id, winnerName: nombreG, winningBid: monto, requestId: reqRef.id });
                     return { nombreG, monto };
